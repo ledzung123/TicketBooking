@@ -7,5 +7,5 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface BookingSeatRepository extends JpaRepository<BookingSeat, Long> {
     boolean existsBySeat_Id(Long seatId);
-    boolean existsByShowtimeIdAndSeat_IdAndBooking_StatusNot(Long showtimeId, Long seatId, Status status);
+    boolean existsByShowtimeIdAndSeat_IdAndReleasedAtIsNull(Long showtimeId, Long seatId);
 }
