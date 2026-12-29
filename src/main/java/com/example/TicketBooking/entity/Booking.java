@@ -23,6 +23,9 @@ public class Booking extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Version
+    private long version;
+
     @Column(name = "total_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalPrice;
 
@@ -39,12 +42,13 @@ public class Booking extends BaseEntity {
     private Showtime showtime;
 
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    @org.hibernate.annotations.BatchSize(size = 32)
     private List<BookingSeat> bookingSeats;
 
     @PrePersist
     public void onCreate() {
         if (this.status == null) {
-            this.status = Status.PENDING;
+            this.status = Status.CONFIRMED;
         }
     }
 
