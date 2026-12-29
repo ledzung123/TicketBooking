@@ -2,6 +2,7 @@ package com.example.TicketBooking.service;
 
 import com.example.TicketBooking.dto.CinemaDTO;
 import com.example.TicketBooking.entity.Cinema;
+import com.example.TicketBooking.exception.ResourceInUseException;
 import com.example.TicketBooking.exception.ResourceNotFoundException;
 import com.example.TicketBooking.mapper.CinemaMapper;
 import com.example.TicketBooking.repository.CinemaRepository;
@@ -44,6 +45,9 @@ public class CinemaService {
     public void delete(Long id) {
         Cinema cinema = cinemaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cinema not found"));
+        if (!cinema.getHalls().isEmpty()) {
+            throw new ResourceInUseException("Cinema still contains halls");
+        }
         cinemaRepository.deleteById(id);
     }
 }

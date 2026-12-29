@@ -19,7 +19,7 @@ public class MovieCreateDTO {
     private String title;
 
     @Schema(description = "Poster image URL", example = "https://example.com/poster.jpg")
-    @Size(max = 2000, message = "Poster URL must not exceed 2000 characters.")
+    @Size(max = 500, message = "Poster URL must not exceed 500 characters.")
     private String posterUrl;
 
     @Schema(description = "Movie synopsis", example = "A team enters shared dreams.")
@@ -36,5 +36,5 @@ public class MovieCreateDTO {
 
     @Schema(description = "Genre IDs", example = "[1, 2]")
     @NotEmpty(message = "Must choose at least 1 genre")
-    private List<Long> genreIds;
+    private List<@NotNull @Positive Long> genreIds;
 }

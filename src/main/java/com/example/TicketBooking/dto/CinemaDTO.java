@@ -20,10 +20,10 @@ public class CinemaDTO {
     private String name;
 
     @Schema(description = "Street address", example = "123 Main Street")
-    @Size(max = 255, message = "Address must not exceed 150 characters.")
+    @Size(max = 255, message = "Address must not exceed 255 characters.")
     private String address;
 
     @Schema(description = "City", example = "Hanoi")
-    @Size(max = 100, message = "City must not exceed 150 characters.")
+    @Size(max = 100, message = "City must not exceed 100 characters.")
     private String city;
 }

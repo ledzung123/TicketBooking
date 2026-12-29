@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -39,12 +40,12 @@ public class SeatService {
 
     @Transactional
     public SeatDTO create(SeatCreateDTO seatCreateDTO) {
-        if (seatRepository.existsByHall_IdAndSeatCode(seatCreateDTO.getHallId(), seatCreateDTO.getSeatCode())) {
-            throw new DuplicateResourceException("Hall and seat already exists");
-        }
-
         Hall hall = hallRepository.findById(seatCreateDTO.getHallId()).orElseThrow(
                 () -> new ResourceNotFoundException("Hall not found"));
+
+        if (seatRepository.existsByHall_IdAndSeatCode(seatCreateDTO.getHallId(), seatCreateDTO.getSeatCode())) {
+            throw new DuplicateResourceException("Seat code already exists in this hall");
+        }
 
         Seat seat = seatMapper.toEntity(seatCreateDTO);
         seat.setHall(hall);
@@ -61,6 +62,19 @@ public class SeatService {
         Seat seat = seatRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Seat not found"));
 
+        if (seatRepository.existsByHall_IdAndSeatCodeAndIdNot(
+                seatCreateDTO.getHallId(), seatCreateDTO.getSeatCode(), id)) {
+            throw new DuplicateResourceException("Seat code already exists in this hall");
+        }
+
+        // Tickets display the current seat details, including after cancellation.
+        if (bookingSeatRepository.existsBySeat_Id(id)
+                && (!Objects.equals(seat.getHall().getId(), seatCreateDTO.getHallId())
+                    || !Objects.equals(seat.getSeatCode(), seatCreateDTO.getSeatCode())
+                    || seat.getSeatType() != seatCreateDTO.getSeatType())) {
+            throw new ResourceInUseException("Cannot change the hall, code or type of a previously booked seat");
+        }
+
         seatMapper.updateEntityFromDTO(seatCreateDTO, seat);
         seat.setHall(hall);
 
@@ -70,12 +84,12 @@ public class SeatService {
 
     @Transactional
     public void delete(Long id) {
+        seatRepository.findById(id).orElseThrow(
+                () -> new ResourceNotFoundException("Seat not found"));
+
         if (bookingSeatRepository.existsBySeat_Id(id)) {
             throw new ResourceInUseException("Seat still exists in booking seats");
         }
-
-        Seat seat = seatRepository.findById(id).orElseThrow(
-                () -> new ResourceNotFoundException("Seat not found"));
 
         seatRepository.deleteById(id);
     }

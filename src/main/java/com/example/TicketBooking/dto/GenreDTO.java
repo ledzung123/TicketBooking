@@ -16,6 +16,6 @@ public class GenreDTO {
 
     @Schema(description = "Genre name", example = "Action")
     @NotBlank(message = "Genre name should not be blank")
-    @Size(max = 50, message = "Category name must not exceed 50 characters.")
+    @Size(max = 50, message = "Genre name must not exceed 50 characters.")
     private String name;
 }

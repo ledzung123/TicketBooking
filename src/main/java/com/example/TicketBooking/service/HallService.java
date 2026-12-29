@@ -55,6 +55,12 @@ public class HallService {
         Cinema cinema = cinemaRepository.findById(hallCreateDTO.getCinemaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cinema not found"));
 
+        boolean changesCinema = hall.getCinema() == null
+                || !hallCreateDTO.getCinemaId().equals(hall.getCinema().getId());
+        if (changesCinema && showtimeRepository.existsByHall_Id(id)) {
+            throw new ResourceInUseException("Cannot move a hall with showtimes to another cinema");
+        }
+
         hallMapper.updateEntityFromDTO(hallCreateDTO, hall);
         hall.setCinema(cinema);
         Hall saved = hallRepository.save(hall);
@@ -64,12 +70,16 @@ public class HallService {
 
     @Transactional
     public void delete(Long id) {
+        Hall hall = hallRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Hall not found"));
+
         if (showtimeRepository.existsByHall_Id(id)) {
             throw new ResourceInUseException("Hall still used by showtime");
         }
 
-        Hall hall = hallRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Hall not found"));
+        if (!hall.getSeats().isEmpty()) {
+            throw new ResourceInUseException("Hall still contains seats");
+        }
 
         hallRepository.deleteById(id);
     }

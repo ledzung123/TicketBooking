@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +45,11 @@ public class GenreService {
     public GenreDTO update(Long id, GenreDTO genreDTO) {
         Genre genre = genreRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("Genre not found"));
+
+        if (!Objects.equals(genre.getName(), genreDTO.getName())
+                && genreRepository.existsByName(genreDTO.getName())) {
+            throw new DuplicateResourceException("Genre name already exists");
+        }
 
         genre.setName(genreDTO.getName());
         Genre saved = genreRepository.save(genre);

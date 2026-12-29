@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -28,6 +29,6 @@ public class Cinema extends BaseEntity {
     @Column(length = 100)
     private String city;
 
-    @OneToMany(mappedBy = "cinema", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<Hall> halls;
+    @OneToMany(mappedBy = "cinema")
+    private Set<Hall> halls = new HashSet<>();
 }
