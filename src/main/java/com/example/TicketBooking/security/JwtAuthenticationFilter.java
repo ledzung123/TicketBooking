@@ -11,6 +11,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -39,20 +40,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String email;
 
         try {
-            // call extractEmail: jjwt library automatically verify and check exp
-            email = jwtTokenProvider.extractEmail(token);
+            email = jwtTokenProvider.extractAccessEmail(token);
 
         } catch(ExpiredJwtException ex) {
             authenticationEntryPoint.commence(request, response, new BadCredentialsException("Token is outdated"));
             return;
-        } catch (JwtException ex) {
+        } catch (JwtException | IllegalArgumentException ex) {
             authenticationEntryPoint.commence(request, response, new BadCredentialsException("Invalid token"));
             return;
         }
 
 
         if (SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = customUserDetailsService.loadUserByUsername(email);
+            UserDetails userDetails;
+            try {
+                userDetails = customUserDetailsService.loadUserByUsername(email);
+            } catch (UsernameNotFoundException ex) {
+                authenticationEntryPoint.commence(request, response, new BadCredentialsException("Invalid token"));
+                return;
+            }
 
             UsernamePasswordAuthenticationToken authenticationToken = new
                     UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
@@ -67,8 +73,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     public boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        return path.equals("api/v1/auth/login")
-                || path.equals("api/v1/auth/register")
-                || path.equals("api/v1/auth/refresh");
+        return path.equals("/api/v1/auth/login")
+                || path.equals("/api/v1/auth/register")
+                || path.equals("/api/v1/auth/refresh");
     }
 }

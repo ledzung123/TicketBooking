@@ -10,10 +10,10 @@ import com.example.TicketBooking.entity.User;
 import com.example.TicketBooking.exception.DuplicateResourceException;
 import com.example.TicketBooking.exception.ResourceNotFoundException;
 import com.example.TicketBooking.repository.RefreshTokenRepository;
-import com.example.TicketBooking.repository.SeatRepository;
 import com.example.TicketBooking.repository.UserRepository;
 import com.example.TicketBooking.security.JwtTokenProvider;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -77,7 +77,7 @@ public class AuthService {
         String refreshToken = jwtTokenProvider.generateRefreshToken(user);
 
         RefreshToken token = new RefreshToken();
-        token.setId(jwtTokenProvider.extractJti(refreshToken));
+        token.setId(jwtTokenProvider.parseRefreshToken(refreshToken).getId());
         token.setToken(refreshToken);
         token.setUser(user);
         token.setExpiryDate(Instant.now().plusMillis(jwtTokenProvider.getRefreshExpirationMs()));
@@ -88,26 +88,34 @@ public class AuthService {
                 , "Bearer", jwtTokenProvider.getAccessExpirationMs()/1000);
     }
 
-    @Transactional
+    private static final class StoredTokenExpiredException extends BadCredentialsException {
+        StoredTokenExpiredException() {
+            super("Token is outdated");
+        }
+    }
+
+    // Commit expired session removal while preserving rollback for failed rotations.
+    @Transactional(noRollbackFor = StoredTokenExpiredException.class)
     public AuthResponse refresh(RefreshTokenRequest request) {
         String email;
         String jti;
 
         try {
-            email = jwtTokenProvider.extractEmail(request.getRefreshToken());
-            jti = jwtTokenProvider.extractJti(request.getRefreshToken());
+            Claims claims = jwtTokenProvider.parseRefreshToken(request.getRefreshToken());
+            email = claims.getSubject();
+            jti = claims.getId();
         } catch(ExpiredJwtException ex) {
             throw new BadCredentialsException("Token is outdated");
-        } catch (JwtException ex) {
+        } catch (JwtException | IllegalArgumentException ex) {
             throw new BadCredentialsException("Invalid token");
         }
 
         RefreshToken refreshToken = refreshTokenRepository.findById(jti)
                 .orElseThrow(() -> new BadCredentialsException("Token has been recalled"));
 
-        if (refreshToken.getExpiryDate().isBefore(Instant.now())) {
+        if (!refreshToken.getExpiryDate().isAfter(Instant.now())) {
             refreshTokenRepository.delete(refreshToken);
-            throw new BadCredentialsException("Token is outdated");
+            throw new StoredTokenExpiredException();
         }
 
         User user = userRepository.findByEmail(email)
@@ -115,19 +123,7 @@ public class AuthService {
 
         refreshTokenRepository.delete(refreshToken);
 
-        String newAccessToken = jwtTokenProvider.generateAccessToken(user);
-        String newRefreshToken = jwtTokenProvider.generateRefreshToken(user);
-
-        RefreshToken token = new RefreshToken();
-        token.setId(jwtTokenProvider.extractJti(newRefreshToken));
-        token.setToken(newRefreshToken);
-        token.setUser(user);
-        token.setExpiryDate(Instant.now().plusMillis(jwtTokenProvider.getRefreshExpirationMs()));
-
-        refreshTokenRepository.save(token);
-
-        return new AuthResponse(newAccessToken, newRefreshToken
-                , "Bearer", jwtTokenProvider.getAccessExpirationMs()/1000);
+        return generateTokens(user);
     }
 
     @Transactional
