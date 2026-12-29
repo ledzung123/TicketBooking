@@ -1,0 +1,10 @@
+# Copy this file to application-local.properties in the project root.
+# The local file is ignored by Git and is not included in the application JAR.
+# Uncomment these if your local database name or user differs from the defaults.
+# spring.datasource.url=jdbc:postgresql://localhost:5432/ticket_booking_verify
+# spring.datasource.username=postgres
+spring.datasource.password=
+# Use a unique secret of at least 32 bytes for JWT signing.
+jwt.secret=
+# Optional: seed an admin in the dev profile when no admin exists.
+app.admin.initial-password=

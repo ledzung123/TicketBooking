@@ -37,12 +37,12 @@ public class TestRunner implements CommandLineRunner {
     private final BookingService bookingService;
 
     @Override
-    @Transactional // Bắt buộc có Transactional khi lưu các entity có quan hệ
+    @Transactional // Keep related entity writes in one transaction.
     public void run(String... args) {
 
-        System.out.println("\n====== 1. BẮT ĐẦU TẠO DATA GIẢ ======");
+        System.out.println("\n====== 1. CREATE SAMPLE DATA ======");
 
-        // 1. Tạo Genre
+        // 1. Create genres.
         Genre action = new Genre();
         action.setName("Action");
         genreRepository.save(action);
@@ -51,19 +51,19 @@ public class TestRunner implements CommandLineRunner {
         sciFi.setName("Sci-Fi");
         genreRepository.save(sciFi);
 
-        // 2. Tạo Movie kèm Genre (Quan hệ N-N)
+        // 2. Create a movie with genres.
         Movie inception = new Movie();
         inception.setTitle("Inception");
         inception.setDurationMinutes(150);
         inception.setReleaseDate(LocalDateTime.of(2010, 7, 16, 13, 30));
-        // Gán Genre cho Movie
+        // Link the genres to the movie.
         Set<Genre> genres = new HashSet<>();
         genres.add(action);
         genres.add(sciFi);
-        inception.setGenres(genres); // Tên field của bạn có thể khác, chỉnh lại cho đúng
+        inception.setGenres(genres);
         movieRepository.save(inception);
 
-        // 3. Tạo Cinema & Hall
+        // 3. Create a cinema and hall.
         Cinema cgv = new Cinema();
         cgv.setName("CGV Diamond");
         cgv.setCity("Hanoi");
@@ -74,7 +74,7 @@ public class TestRunner implements CommandLineRunner {
         hall1.setCinema(cgv);
         hallRepository.save(hall1);
 
-        // 4. Tạo Showtime (gắn Movie và Hall)
+        // 4. Schedule the movie in the hall.
         Showtime showtime1 = new Showtime();
         showtime1.setMovie(inception);
         showtime1.setHall(hall1);
@@ -83,27 +83,27 @@ public class TestRunner implements CommandLineRunner {
         showtime1.setPrice(new BigDecimal("100000"));
         showtimeRepository.save(showtime1);
 
-        // 5. Tạo Seat (Ghế)
+        // 5. Create a seat.
         Seat seatA1 = new Seat();
         seatA1.setSeatCode("A1");
-        seatA1.setSeatType(SeatType.STANDARD); // Dùng Enum của bạn
+        seatA1.setSeatType(SeatType.STANDARD);
         seatA1.setHall(hall1);
         seatRepository.save(seatA1);
 
-        // 6. Tạo User
+        // 6. Create a customer.
         User customer = new User();
         customer.setEmail("customer@test.com");
         customer.setPassword("123456");
         customer.setFullName("Nguyen Van A");
-        customer.setRole(Role.CUSTOMER); // Dùng Enum của bạn
+        customer.setRole(Role.CUSTOMER);
         userRepository.save(customer);
 
-        // 7. Tạo Booking & BookingSeat (Quan hệ 1-N)
+        // 7. Create a booking and its reserved seat.
         Booking booking = new Booking();
         booking.setUser(customer);
         booking.setShowtime(showtime1);
         booking.setTotalPrice(new BigDecimal("100000"));
-        booking.setStatus(Status.CONFIRMED); // Dùng Enum của bạn
+        booking.setStatus(Status.CONFIRMED);
         bookingRepository.save(booking);
 
         BookingSeat bookingSeat = new BookingSeat();
@@ -111,23 +111,23 @@ public class TestRunner implements CommandLineRunner {
         bookingSeat.setSeat(seatA1);
         bookingSeat.setPrice(new BigDecimal("100000"));
         bookingSeatRepository.save(bookingSeat);
-        // Nhờ có @PrePersist, showtimeId sẽ tự động được đồng bộ từ booking.showtime
+        // @PrePersist copies showtimeId from booking.showtime.
 
-        System.out.println("====== TẠO DATA XONG! BẮT ĐẦU TEST N+1 ======");
+        System.out.println("====== SAMPLE DATA READY; CHECK N+1 QUERIES ======");
 
         // =================================================================
-        // 2. CHẠY TEST N+1 (Nhìn vào Console Log xem có bị tách query không)
+        // Check the console for unexpected extra queries.
         // =================================================================
 
-        System.out.println("\n>>> TEST 1: Movie Repository (Kỳ vọng: 1 câu SELECT có JOIN)");
-        movieService.getAllMoviesWithGenres(); // Đổi tên hàm cho đúng với code bạn viết
+        System.out.println("\n>>> TEST 1: Movie repository (expect one SELECT with JOIN)");
+        movieService.getAllMoviesWithGenres();
 
-        System.out.println("\n>>> TEST 2: Showtime Repository (Kỳ vọng: 1 câu SELECT có JOIN movie và hall)");
-        showtimeService.getAllShowtimeWithMovieAndHall(); // Đổi tên hàm cho đúng
+        System.out.println("\n>>> TEST 2: Showtime repository (expect one SELECT with movie and hall JOINs)");
+        showtimeService.getAllShowtimeWithMovieAndHall();
 
-        System.out.println("\n>>> TEST 3: Booking Repository (Kỳ vọng: 1 câu SELECT có JOIN booking_seats)");
-        bookingService.getAllBookingsWithBookingSeats(); // Đổi tên hàm cho đúng
+        System.out.println("\n>>> TEST 3: Booking repository (expect one SELECT with booking seats JOIN)");
+        bookingService.getAllBookingsWithBookingSeats();
 
-        System.out.println("\n====== KẾT THÚC TEST ======\n");
+        System.out.println("\n====== CHECK COMPLETE ======\n");
     }
 }*/
