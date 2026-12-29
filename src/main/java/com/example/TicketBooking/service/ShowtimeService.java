@@ -6,8 +6,11 @@
     import com.example.TicketBooking.entity.Movie;
     import com.example.TicketBooking.entity.Showtime;
     import com.example.TicketBooking.exception.ResourceNotFoundException;
+    import com.example.TicketBooking.exception.ResourceInUseException;
+    import com.example.TicketBooking.exception.ShowtimeConflictException;
     import com.example.TicketBooking.mapper.ShowtimeMapper;
     import com.example.TicketBooking.repository.HallRepository;
+    import com.example.TicketBooking.repository.BookingRepository;
     import com.example.TicketBooking.repository.MovieRepository;
     import com.example.TicketBooking.repository.ShowtimeRepository;
     import lombok.RequiredArgsConstructor;
@@ -21,11 +24,13 @@
     import java.time.LocalDateTime;
     import java.util.List;
     import java.util.Optional;
+    import java.util.Objects;
 
     @Service
     @RequiredArgsConstructor
     public class ShowtimeService {
         private final ShowtimeRepository showtimeRepository;
+        private final BookingRepository bookingRepository;
         private final MovieRepository movieRepository;
         private final HallRepository hallRepository;
         private final ShowtimeMapper showtimeMapper;
@@ -62,6 +67,8 @@
             Hall hall = hallRepository.findById(showtimeCreateDTO.getHallId())
                     .orElseThrow(() -> new ResourceNotFoundException("Hall not found"));
 
+            ensureHallAvailable(showtimeCreateDTO, null);
+
             Showtime showtime = showtimeMapper.toEntity(showtimeCreateDTO);
             showtime.setHall(hall);
             showtime.setMovie(movie);
@@ -72,26 +79,49 @@
 
         @Transactional
         public ShowtimeDTO update(Long id, ShowtimeCreateDTO showtimeCreateDTO) {
+            Showtime showtime = showtimeRepository.findById(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Showtime not found"));
+
             Movie movie = movieRepository.findById(showtimeCreateDTO.getMovieId())
                     .orElseThrow(() -> new ResourceNotFoundException("Movie not found"));
 
             Hall hall = hallRepository.findById(showtimeCreateDTO.getHallId())
                     .orElseThrow(() -> new ResourceNotFoundException("Hall not found"));
 
-            Showtime showtime = showtimeRepository.findById(id)
-                            .orElseThrow(() -> new ResourceNotFoundException("Showtime not found"));
+
+            boolean changesBookedScreening = !Objects.equals(showtime.getHall().getId(), showtimeCreateDTO.getHallId())
+                    || !Objects.equals(showtime.getMovie().getId(), showtimeCreateDTO.getMovieId())
+                    || !Objects.equals(showtime.getStartTime(), showtimeCreateDTO.getStartTime())
+                    || !Objects.equals(showtime.getEndTime(), showtimeCreateDTO.getEndTime());
+            if (changesBookedScreening && bookingRepository.existsByShowtime_Id(id)) {
+                throw new ResourceInUseException("Cannot change the movie, hall, or time of a showtime with bookings");
+            }
+
+            ensureHallAvailable(showtimeCreateDTO, id);
+
+            showtimeMapper.updateEntityFromDTO(showtimeCreateDTO, showtime);
             showtime.setHall(hall);
             showtime.setMovie(movie);
-            showtimeMapper.updateEntityFromDTO(showtimeCreateDTO, showtime);
 
             Showtime saved = showtimeRepository.save(showtime);
             return showtimeMapper.toDTO(saved);
         }
 
+        private void ensureHallAvailable(ShowtimeCreateDTO request, Long excludedId) {
+            if (showtimeRepository.existsOverlappingShowtime(request.getHallId(),
+                    request.getStartTime(), request.getEndTime(), excludedId)) {
+                throw new ShowtimeConflictException();
+            }
+        }
+
         @Transactional
         public void delete(Long id) {
-            Showtime showtime = showtimeRepository.findById(id)
+            showtimeRepository.findById(id)
                     .orElseThrow(() -> new ResourceNotFoundException("Showtime not found"));
+
+            if (bookingRepository.existsByShowtime_Id(id)) {
+                throw new ResourceInUseException("Showtime still used by bookings");
+            }
 
             showtimeRepository.deleteById(id);
         }

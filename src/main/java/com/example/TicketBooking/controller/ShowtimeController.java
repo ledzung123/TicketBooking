@@ -1,10 +1,10 @@
 package com.example.TicketBooking.controller;
 
-import com.example.TicketBooking.dto.SeatCreateDTO;
-import com.example.TicketBooking.dto.SeatDTO;
+
+
 import com.example.TicketBooking.dto.ShowtimeCreateDTO;
 import com.example.TicketBooking.dto.ShowtimeDTO;
-import com.example.TicketBooking.entity.Showtime;
+
 import com.example.TicketBooking.service.ShowtimeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -53,16 +53,16 @@ public class ShowtimeController {
     @PutMapping("/{id}")
     @Operation(summary = "Update a showtime")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ShowtimeDTO> updateSeat(@PathVariable Long id
-            , @Valid @RequestBody ShowtimeCreateDTO seatCreateDTO) {
-        ShowtimeDTO seatDTO = showtimeService.update(id, seatCreateDTO);
-        return ResponseEntity.ok(seatDTO);
+    public ResponseEntity<ShowtimeDTO> updateShowtime(@PathVariable Long id
+            , @Valid @RequestBody ShowtimeCreateDTO request) {
+        ShowtimeDTO showtimeDTO = showtimeService.update(id, request);
+        return ResponseEntity.ok(showtimeDTO);
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete a showtime")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteSeat(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteShowtime(@PathVariable Long id) {
         showtimeService.delete(id);
         return ResponseEntity.noContent().build();
     }
