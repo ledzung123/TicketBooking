@@ -1,0 +1,45 @@
+name: TicketBooking CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run tests including Testcontainers
+        run: sh mvnw -B -ntp verify
+      - name: Reject missing PostgreSQL suites or skipped tests
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          suites = [ET.parse(p).getroot() for p in glob.glob("target/surefire-reports/TEST-*.xml")]
+          names = {s.get("name").split(".")[-1] for s in suites if int(s.get("tests"))}
+          assert {"BookingPostgresTest", "AuthPostgresTest"} <= names, names
+          assert not any(int(s.get("skipped")) for s in suites), "Skipped tests"
+          print(sum(int(s.get("tests")) for s in suites), "tests")
+          PY
+      - name: Build and exercise the production image
+        run: |
+          umask 077
+          echo "DB_PASSWORD=$(openssl rand -hex 32)" > .env
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
+          echo DEMO_ENABLED=true >> .env
+          trap 'docker compose down -v' EXIT
+          docker compose up -d --build
+          python3 scripts/smoke.py
+          docker compose restart api
+          python3 scripts/smoke.py

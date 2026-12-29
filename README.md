@@ -26,14 +26,36 @@ A cinema has halls, each with its own seats and showtimes. Each booking connects
 
 For a booking, the service checks that the showtime is in the future, every seat exists and belongs to its hall, and the seats are not already in a non-cancelled booking. It calculates the price from the showtime price and seat type (`STANDARD` = 1×, `VIP` = 1.5×, `COUPLE` = 2×), then saves the booking and its seats in one transaction. A partial unique index covers only unreleased seats on `(showtime_id, seat_id)`.
 
-## Run locally
+## Quick start with Docker Desktop
+
+In PowerShell at the repository root, run the first command once to generate a private `.env`.
+
+```powershell
+./scripts/init-demo.ps1 -Port 18080
+docker compose up -d --build
+docker compose ps
+```
+
+Wait for [health](http://127.0.0.1:18080/actuator/health) to report UP, then open [Swagger UI](http://127.0.0.1:18080/swagger-ui/index.html). Use synthetic data only. Register a customer, paste the raw access token into Authorize, select a showtime and query seats by hallId. POST a booking with showtimeId and seatIds, then PATCH its cancellation endpoint.
+
+On other systems, copy `.env.example` to `.env`, set APP_PORT to 18080 and generate two independent random values (e.g. run `openssl rand -hex 32` twice). Keep the file private. Compose uses the prod profile, a private PostgreSQL 16 service and a persistent volume. Use `docker compose down` to stop without deleting data. Keep the original database password while reusing the volume.
+
+With DEMO_ENABLED=true on a fresh demo database, DemoCatalog creates one film, a hall with 12 seats and screenings at 19:00 Vietnam time for the next seven days. It checks for missing slots on startup and daily at 00:05. No admin account is seeded. Keep this flag off for real data.
+
+## CI and deployment
+
+[GitHub Actions](https://github.com/ledzung123/TicketBooking/actions) runs Maven verify on Java 21, checks for skipped or absent database suites, then tests a Compose deployment before and after restarting the API. To repeat the HTTP check locally on a fresh demo, run `python scripts/smoke.py 18080` with Python 3. Each run writes a test customer and two cancelled bookings.
+
+`render.yaml` defines a Render Blueprint for a public demo from main after successful checks. Connect a dedicated empty PostgreSQL database with btree_gist support. Set DB_URL to a JDBC URL such as `jdbc:postgresql://HOST:5432/DB?sslmode=require`, DB_USERNAME and DB_PASSWORD separately. Render generates JWT_SECRET. Verify health, Swagger and a reservation before sharing the URL. For a non-demo deployment disable DEMO_ENABLED before first startup. No public service is created just by committing this file.
+
+## Run locally with IntelliJ
 
 1. Install JDK 21 and PostgreSQL. Create an empty database named `ticket_booking_verify` (or override the JDBC URL in your local configuration file).
 2. Copy `application-local.properties.example` to `application-local.properties` in the project root. Enter your PostgreSQL password and a unique JWT secret of at least 32 bytes. This local file is ignored by Git and is not packaged into the JAR.
 3. Open the project in IntelliJ IDEA as a Maven project and run `TicketBookingApplication`. Set the working directory to the project root so the optional local configuration file is found. Alternatively, run `sh mvnw spring-boot:run` (PowerShell: `.\mvnw.cmd spring-boot:run`).
 4. Open Swagger UI at <http://localhost:8080/swagger-ui/index.html>. The raw OpenAPI document is at <http://localhost:8080/v3/api-docs>.
 
-`application.properties` currently activates the `dev` profile. In that profile, `DataInitializer` creates an admin account only when `app.admin.initial-password` is set in the local configuration and the admin does not already exist. The admin email is `admin@moviebooking.com`. Without that property, startup continues without creating an admin. For deployment, provide `DB_PASSWORD` and `JWT_SECRET` through environment variables instead of a local file.
+With no explicit profile the application defaults to `dev`. Only this profile imports the local file. DataInitializer creates admin@moviebooking.com only in dev when app.admin.initial-password is configured and the admin does not exist.
 
 ## API overview
 
