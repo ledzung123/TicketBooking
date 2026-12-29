@@ -1,10 +1,11 @@
 package com.example.TicketBooking;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.junit.jupiter.api.condition.EnabledIf;
+import com.example.TicketBooking.integration.PostgresTestSupport;
 
-@SpringBootTest
-class TicketBookingApplicationTests {
+@EnabledIf("databaseAvailable")
+class TicketBookingApplicationTests extends PostgresTestSupport {
 
 	@Test
 	void contextLoads() {
