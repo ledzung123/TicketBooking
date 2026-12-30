@@ -1,9 +1,10 @@
 # Use preinstalled Maven so a clean build does not need to download the wrapper distribution.
 FROM maven:3.9.16-eclipse-temurin-21 AS build
 WORKDIR /workspace
+COPY .mvn/docker-settings.xml ./docker-settings.xml
 COPY pom.xml ./
 COPY src/main/ src/main/
-RUN --mount=type=cache,target=/root/.m2 mvn -B -ntp -Dmaven.test.skip=true package
+RUN --mount=type=cache,target=/root/.m2 mvn -s docker-settings.xml -B -ntp -Dmaven.test.skip=true package
 
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
