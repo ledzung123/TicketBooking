@@ -1,7 +1,5 @@
 **
 !pom.xml
-!mvnw
-!.mvn/wrapper/maven-wrapper.properties
 !src/main/**
 **/application-local.properties
 **/.env*
