@@ -1,10 +1,12 @@
 # Ticket Booking API
 
-[Live Swagger UI](https://ticketbooking-api-26ol.onrender.com/swagger-ui/index.html) · [Health check](https://ticketbooking-api-26ol.onrender.com/actuator/health) · [CI](https://github.com/ledzung123/TicketBooking/actions)
+[Live demo](https://ledzung123.github.io/TicketBooking/) · [Swagger UI](https://ticketbooking-api-26ol.onrender.com/swagger-ui/index.html) · [Health check](https://ticketbooking-api-26ol.onrender.com/actuator/health) · [CI](https://github.com/ledzung123/TicketBooking/actions)
+
+The demo page simulates two requests for one seat in your browser while Render starts. It checks API health for up to four minutes. Use Swagger to make real test requests. To preview the page locally, run `python -m http.server 5173 --bind 127.0.0.1 --directory docs` and open [localhost:5173](http://localhost:5173).
 
 The demo runs on Render with Neon PostgreSQL. The first request may take a while after inactivity. Use fictional details and a unique test password. Register a customer, paste the access token into **Authorize**, then select a showtime and seats from the same hall. Cancel your booking after testing to release the seats.
 
-A REST API for browsing movies and showtimes, managing cinemas and seats, and reserving movie tickets. The project is a Spring Boot learning project focused on layered design, JPA, validation, JWT authentication, and database migrations. It does not include payments or a frontend.
+A REST API for browsing movies and showtimes, managing cinemas and seats, and reserving movie tickets. The project focuses on layered design, JPA, validation, JWT authentication, and database migrations. Payments are out of scope.
 
 ## Technology
 

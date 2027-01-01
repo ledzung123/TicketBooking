@@ -1,0 +1,93 @@
+:root {
+  --paper: #faf7ed;
+  --ink: #211d18;
+  --ticket: #ff6746;
+  --rule: #bcb6aa;
+}
+* {box-sizing:border-box}
+body {
+  max-width:1280px;
+  margin:auto;
+  padding:0 5%;
+  background:var(--paper);
+  color:var(--ink);
+  font:17px/1.52 Arial,sans-serif;
+}
+a {color:inherit;text-underline-offset:4px}
+a:hover {text-decoration-thickness:2px}
+header,footer,nav,.brand,.top,.stub {display:flex;align-items:center;justify-content:space-between}
+header,footer {padding:24px 0;font-size:15px;font-weight:bold}
+header {border-bottom:2px solid}
+nav {gap:clamp(16px,3vw,40px)}
+header a {text-decoration:none}
+nav a:hover {text-decoration:underline}
+.brand {gap:9px;font-size:22px;letter-spacing:-1px}
+.hero,#guide,.notes {display:grid;align-items:center;gap:5%;grid-template-columns:52% 43%;padding:clamp(52px,6vw,88px) 0}
+h1,h2 {font:normal min(8.35vw,107px)/.96 Georgia,serif;letter-spacing:-.065em;margin:0}
+h1 em {color:#b3341c}
+.intro p {max-width:445px;margin:26px 0;font-size:19px}
+.action,#try {display:inline-block;background:var(--ink);color:var(--paper);padding:15px 24px;font:bold 16px/1.35 Arial,sans-serif;text-decoration:none}
+.action:hover,#try:hover {background:#503026}
+small {display:block;font-size:14px;color:#625c51;max-width:365px;margin-top:16px}
+#health[data-state="up"] {color:#245c39;font-weight:bold}
+#retry {background:transparent;text-decoration:underline;text-underline-offset:4px;font:bold 15px Arial;padding:12px 0}
+.ticket {background:var(--ticket);border-radius:8px;transform:rotate(2deg);margin:0 6px}
+.top {padding:18px 7%;border-bottom:1px solid}
+.top b {letter-spacing:-1px;font-size:23px}
+.top span,.screen,#seats button {font:bold 13px monospace;text-transform:uppercase}
+.screen {width:73%;margin:30px auto 15px;text-align:center;letter-spacing:3px;padding-top:9px;border-top:4px solid;border-radius:50%}
+#seats {display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8%;padding:3% 12% 8%}
+button {border:none;cursor:pointer;color:inherit;padding:0}
+#seats button {
+  position:relative;
+  height:48px;
+  border:2px solid;
+  border-radius:10px 10px 5px 5px;
+  background:transparent;
+  padding-bottom:6px;
+}
+#seats button::after {
+  content:"";position:absolute;inset:42% -6px -3px;
+  border:solid currentColor;border-width:0 5px 7px;border-radius:4px 4px 6px 6px;
+}
+#seats button[aria-pressed=true] {background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#seats button[aria-pressed=true]::after {border-color:var(--ink)}
+#seats button:enabled:hover {transform:translateY(-3px)}
+#seats button:disabled {cursor:default}
+.stub {position:relative;border-top:2px dashed;gap:16px;padding:24px 7%;min-height:136px}
+.stub::before,.stub::after {content:"";position:absolute;background:var(--paper);width:30px;height:30px;top:-16px;border-radius:50%}
+.stub::before {left:-15px}
+.stub::after {right:-15px}
+#result {font-size:15px;line-height:1.4}
+#try {flex:none;font-size:14px;padding:14px}
+#try[hidden] {display:none}
+#guide,.notes {grid-template-columns:37% 58%;align-items:start;border-top:1px solid}
+h2 {font-size:clamp(38px,4vw,54px);letter-spacing:-.055em}
+#guide>div>p {max-width:320px;color:#625c51}
+summary {display:flex;cursor:pointer;justify-content:space-between;font-size:20px;font-weight:bold;letter-spacing:-.5px;gap:12px;padding-bottom:16px}
+summary::-webkit-details-marker {display:none}
+summary::after {content:'+'}
+details[open] summary::after {content:'−'}
+details {border-bottom:1px solid var(--rule)}
+details+details {padding-top:16px}
+details p,.notes p {margin:0 0 20px}
+code {font-size:.9em;overflow-wrap:anywhere}
+footer {border-top:2px solid}
+:focus-visible {outline:3px solid #064bb0;outline-offset:5px}
+@media(max-width:960px){
+  .stub {flex-direction:column;align-items:stretch}
+  .ticket {transform:none;margin:0}
+  .top b {font-size:19px}
+}
+@media(max-width:790px){
+  body {max-width:590px;padding:0 6%}
+  .hero,#guide,.notes {grid-template-columns:100%;gap:30px;padding:40px 0}
+  h1 {font-size:min(14vw,86px)}
+  .intro p {font-size:17px;margin:20px 0}
+  header {font-size:14px;flex-wrap:wrap;gap:12px;padding:18px 0}
+  .brand {font-size:18px;gap:5px}
+  .brand svg {width:26px}
+  #guide>div>p {max-width:none;margin-bottom:0}
+  .top span {font-size:12px}
+  summary {font-size:18px}
+}

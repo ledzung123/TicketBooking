@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TicketBooking — Cinema booking API by Lê Đình Dũng</title>
+<meta name="description" content="Try a seat conflict in your browser, then reserve and release a cinema seat with the TicketBooking Spring Boot API.">
+<link rel="stylesheet" href="style.css">
+<script defer src="demo.js"></script>
+<script defer src="health.js"></script>
+<header>
+  <a class="brand" href="./"><svg width="36" height="32" viewBox="0 0 36 32" aria-hidden="true"><path fill="#fa5737" d="M1 9L30 1l2 7a4 4 0 0 0 2 8l1 6-29 9-2-7a4 4 0 0 0-2-8Z"/><path stroke="black" stroke-width="2" stroke-dasharray="3 2" d="M22 4l6 20"/></svg>TicketBooking</a>
+  <nav><a href="#guide">API guide</a><a href="https://github.com/ledzung123/TicketBooking">GitHub</a></nav>
+</header>
+<main>
+  <div class="hero">
+    <section class="intro">
+      <h1>Two requests.<br>One <em>seat.</em></h1>
+      <p>When two people book the same seat, only one gets a ticket. See how this Java API handles the conflict and releases the seat after cancellation.</p>
+      <a class="action" href="https://ticketbooking-api-26ol.onrender.com/swagger-ui/index.html">Open Swagger UI</a>
+      <small id="health" role="status">Render may take a few minutes to wake up. If you see a 502, wait a moment and reload Swagger.</small>
+      <button id="retry" hidden>Check again</button>
+    </section>
+    <section class="ticket" aria-label="Local booking simulation">
+      <div class="top"><b>Seat simulator</b><span>Local demo</span></div>
+      <div class="screen">Screen</div>
+      <div id="seats" role="group" aria-label="Choose a seat"></div>
+      <noscript>Enable JavaScript for the seat simulator, or use the API guide below.</noscript>
+      <div class="stub">
+        <div id="result" aria-live="polite"></div>
+        <button id="try" hidden></button>
+      </div>
+    </section>
+  </div>
+  <section id="guide">
+    <div><h2>Try it in Swagger</h2><p>Use fictional details and a unique test password. Please cancel your booking when you finish.</p></div>
+    <div class="steps">
+      <details open><summary>Get an access token</summary>
+        <p>Run <code>POST /api/v1/auth/register</code> with an email, password, full name and phone number. Sign in with <code>POST /api/v1/auth/login</code>. Copy the access token into <strong>Authorize</strong> without the Bearer prefix.</p>
+      </details>
+      <details><summary>Find a showtime and seat</summary>
+        <p>Use <code>GET /api/v1/showtimes</code>. Keep the showtime ID and its hall ID. Pass that hall ID to <code>GET /api/v1/seats?hallId=…</code> and choose a seat ID from the response.</p>
+      </details>
+      <details><summary>Reproduce a booking conflict</summary>
+        <p>Run <code>POST /api/v1/bookings</code> with your showtime ID and an array of seat IDs. Save the booking ID from the 201 response. Send the same request again while the seat is booked to see a 409 conflict.</p>
+      </details>
+      <details><summary>Release the seat</summary>
+        <p>Use your booking ID in <code>PATCH /api/v1/bookings/{id}/cancel</code>. The seat becomes available again and the cancelled booking stays in your history.</p>
+      </details>
+    </div>
+  </section>
+  <section class="notes">
+    <h2>Inside the API</h2>
+    <div><p>Spring Boot takes a write lock on the showtime while it processes a booking. Requests for that screening wait their turn, even when they target different seats.</p>
+      <p>A PostgreSQL partial unique index prevents two active reservations for the same seat and showtime. Cancelling releases that constraint for the seat while preserving the booking record.</p>
+      <a href="https://github.com/ledzung123/TicketBooking/blob/main/src/test/java/com/example/TicketBooking/integration/BookingPostgresTest.java">Read the concurrency tests</a>
+    </div>
+  </section>
+</main>
+<footer>Lê Đình Dũng <a href="https://github.com/ledzung123/TicketBooking/actions">View CI runs</a></footer>
+</html>
