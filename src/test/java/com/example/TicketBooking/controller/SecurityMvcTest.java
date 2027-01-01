@@ -27,6 +27,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, JwtTokenProvider.class, CustomUserDetailsService.class,
         JwtAccessDeniedHandler.class, JwtAuthenticationEntryPoint.class})
 class SecurityMvcTest {
+    private static final String PAGES = "https://ledzung123.github.io";
+
+    @Test
+    void landingPage_canPreflightHealthWithoutCredentials() throws Exception {
+        mockMvc.perform(options("/actuator/health").header("Origin", PAGES)
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", PAGES))
+                .andExpect(header().string("Access-Control-Allow-Methods", "GET"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+    }
+
+    @Test
+    void landingPage_cannotReadCatalogOrPostHealth() throws Exception {
+        mockMvc.perform(get("/api/v1/movies").header("Origin", PAGES))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/actuator/health").header("Origin", PAGES))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void otherOrigin_cannotReadHealth() throws Exception {
+        mockMvc.perform(get("/actuator/health").header("Origin", PAGES + ".example.org"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
     @Autowired private MockMvc mockMvc;
     @Autowired private JwtTokenProvider jwt;
     @MockitoBean private AuthService auth;

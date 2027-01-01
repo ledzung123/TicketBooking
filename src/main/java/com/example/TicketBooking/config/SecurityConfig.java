@@ -61,6 +61,13 @@ public class SecurityConfig {
         config.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // Match the public probe before the general development policy.
+        CorsConfiguration health = new CorsConfiguration();
+        health.setAllowedOrigins(List.of("https://ledzung123.github.io",
+                "http://localhost:3000", "http://localhost:5173"));
+        health.setAllowedMethods(List.of("GET"));
+        health.setAllowCredentials(false);
+        source.registerCorsConfiguration("/actuator/health", health);
         source.registerCorsConfiguration("/**", config);
 
         return source;
